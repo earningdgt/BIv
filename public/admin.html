@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Control Panel</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #052e16; color: #ecfdf5; padding: 20px; margin: 0; }
+        .container { max-width: 1050px; margin: auto; }
+        .header { background: #14532d; padding: 20px; border-radius: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border: 1px solid #22c55e; gap: 10px; }
+        .panel { background: #14532d; padding: 20px; border-radius: 12px; margin-top: 20px; border: 1px solid #22c55e; }
+        .form-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; align-items: center; }
+        input, select { padding: 10px; border-radius: 6px; border: none; font-size: 14px; }
+        button { background: #22c55e; color: #052e16; font-weight: bold; padding: 10px 16px; border: none; border-radius: 6px; cursor: pointer; }
+        button:hover { background: #4ade80; }
+        .btn-gold { background: #facc15; color: #422006; }
+        .btn-gold:hover { background: #fde047; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-danger:hover { background: #f87171; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; border-bottom: 1px solid #166534; text-align: left; }
+        th { color: #86efac; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Top Header -->
+    <div class="header">
+        <div>
+            <h2 style="margin:0;">🟢 Green Admin Control Dashboard</h2>
+            <small style="color:#bbf7d0;">Total Registered Players: <strong id="totalPlayers">0</strong></small>
+        </div>
+        <div>
+            <span>Games Status: <strong id="statusText" style="color:#fde047;">ACTIVE</strong></span>
+            <button onclick="loadAdminData()" style="margin-left: 10px; background:#38bdf8; color:#0f172a;">🔄 Refresh</button>
+            <button onclick="toggleGame()" style="margin-left: 6px;">Pause / Resume Games</button>
+            <button class="btn-danger" onclick="logout()" style="margin-left: 6px;">Logout</button>
+        </div>
+    </div>
+
+    <!-- Quick Add Funds (Top-Up) Box -->
+    <div class="panel" style="border-color: #facc15;">
+        <h3 style="margin-top:0; color:#fde047;">💰 Add Funds to Player Account</h3>
+        <div class="form-row">
+            <select id="fundPlayerSelect" style="min-width: 240px;">
+                <option value="">-- Select Registered Player --</option>
+            </select>
+            <input type="number" id="fundAmount" placeholder="Amount to Add (UGX)">
+            <button class="btn-gold" onclick="quickAddFunds()">+ Add Funds Now</button>
+        </div>
+    </div>
+
+    <!-- Create New Player Account -->
+    <div class="panel">
+        <h3 style="margin-top:0;">➕ Create New Player Account</h3>
+        <div class="form-row">
+            <input type="text" id="newName" placeholder="Full Name">
+            <input type="tel" id="newPhone" placeholder="Phone (e.g. 0771234567)">
+            <input type="text" id="newPass" placeholder="Password">
+            <input type="number" id="newBal" placeholder="Starting Balance (UGX)">
+            <button onclick="addNewUser()">+ Create Player</button>
+        </div>
+    </div>
+
+    <!-- Registered Players Table -->
+    <div class="panel">
+        <h3 style="margin-top:0;">👥 Registered Players & Wallets</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Phone Number</th>
+                    <th>Current Balance</th>
+                    <th>Add Funds (UGX)</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="userTable"></tbody>
+        </table>
+    </div>
+
+    <!-- Airtel Money Deposit Requests -->
+    <div class="panel" style="border-color: #ef4444;">
+        <h3 style="margin-top:0; color:#fca5a5;">📲 Airtel Money Deposit Requests (0740399509 - Fahad)</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Account</th>
+                    <th>Sender Airtel No.</th>
+                    <th>Transaction ID</th>
+                    <th>Amount (UGX)</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="depositTable"></tbody>
+        </table>
+    </div>
+
+    <!-- Player Withdrawal Requests -->
+    <div class="panel">
+        <h3 style="margin-top:0;">💸 Withdrawal Requests</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Player</th>
+                    <th>Phone</th>
+                    <th>Amount (UGX)</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="withdrawTable"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    function logout() {
+        localStorage.removeItem('currentUser');
+        window.location.href = '/index.html';
+    }
+
+    async function loadAdminData() {
+        try {
+            const res = await fetch('/api/admin/data');
+            const data = await res.json();
+
+            const usersList = data.users || [];
+            const depositsList = data.deposits || [];
+            const withdrawalsList = data.withdrawals || [];
+
+            document.getElementById('statusText').innerText = (data.gameSettings && data.gameSettings.gameActive) ? 'ACTIVE' : 'PAUSED';
+            document.getElementById('totalPlayers').innerText = usersList.filter(u => !u.isAdmin).length;
+
+            // Populate Quick Top-Up Dropdown
+            const select = document.getElementById('fundPlayerSelect');
+            select.innerHTML = '<option value="">-- Select Registered Player --</option>';
+            usersList.forEach(u => {
+                select.innerHTML += `<option value="${u.phone}">${u.name || 'Player'} (${u.phone}) - ${Number(u.balance).toLocaleString()} UGX</option>`;
+            });
+
+            // Render Users Table
+            const tbody = document.getElementById('userTable');
+            tbody.innerHTML = '';
+            usersList.forEach(u => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${u.name || 'Player'} ${u.isAdmin ? '<strong style="color:#fde047;">(Admin)</strong>' : ''}</td>
+                        <td>${u.phone}</td>
+                        <td><strong style="color:#4ade80; font-size:16px;">${Number(u.balance).toLocaleString()} UGX</strong></td>
+                        <td>
+                            <input type="number" id="add-${u.phone}" placeholder="+ Amount" style="width:105px;">
+                            <button class="btn-gold" onclick="rowAddFunds('${u.phone}')">+ Add</button>
+                        </td>
+                        <td>
+                            ${!u.isAdmin ? `<button class="btn-danger" onclick="deleteUser('${u.phone}')">Delete</button>` : '—'}
+                        </td>
+                    </tr>
+                `;
+            });
+
+            // Render Airtel Deposits Table
+            const dBody = document.getElementById('depositTable');
+            dBody.innerHTML = depositsList.length ? '' : '<tr><td colspan="7" style="color:#86efac;">No deposit requests yet.</td></tr>';
+            depositsList.forEach(d => {
+                dBody.innerHTML += `
+                    <tr>
+                        <td>${d.time || ''}</td>
+                        <td>${d.name || 'Player'} (${d.phone})</td>
+                        <td><strong>${d.senderPhone || ''}</strong></td>
+                        <td style="color:#fde047;">${d.transactionId || ''}</td>
+                        <td><strong>${Number(d.amount).toLocaleString()} UGX</strong></td>
+                        <td style="color:${d.status === 'Approved' ? '#4ade80' : (d.status === 'Rejected' ? '#f87171' : '#fde047')};">${d.status}</td>
+                        <td>
+                            ${d.status === 'Pending' ? `
+                                <button onclick="handleDeposit(${d.id}, 'Approved')">Approve & Credit</button>
+                                <button class="btn-danger" onclick="handleDeposit(${d.id}, 'Rejected')">Reject</button>
+                            ` : 'Done'}
+                        </td>
+                    </tr>
+                `;
+            });
+
+            // Render Withdrawals Table
+            const wBody = document.getElementById('withdrawTable');
+            wBody.innerHTML = withdrawalsList.length ? '' : '<tr><td colspan="6" style="color:#86efac;">No withdrawal requests yet.</td></tr>';
+            withdrawalsList.forEach(w => {
+                wBody.innerHTML += `
+                    <tr>
+                        <td>${w.time || ''}</td>
+                        <td>${w.name || 'Player'}</td>
+                        <td>${w.phone}</td>
+                        <td><strong>${Number(w.amount).toLocaleString()} UGX</strong></td>
+                        <td style="color:${w.status === 'Approved' ? '#4ade80' : (w.status === 'Rejected' ? '#f87171' : '#fde047')};">${w.status}</td>
+                        <td>
+                            ${w.status === 'Pending' ? `
+                                <button onclick="handleWithdrawal(${w.id}, 'Approved')">Approve</button>
+                                <button class="btn-danger" onclick="handleWithdrawal(${w.id}, 'Rejected')">Reject</button>
+                            ` : 'Done'}
+                        </td>
+                    </tr>
+                `;
+            });
+        } catch (err) {
+            alert('Error loading admin data. Make sure node server.js is running without errors!');
+        }
+    }
+
+    async function sendFunds(phone, amount) {
+        const res = await fetch('/api/admin/add-funds', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone, amount })
+        });
+        const data = await res.json();
+        if (data.success) {
+            alert(`✅ Added ${Number(amount).toLocaleString()} UGX! New balance: ${data.user.balance.toLocaleString()} UGX`);
+            loadAdminData();
+        } else {
+            alert(data.error);
+        }
+    }
+
+    function quickAddFunds() {
+        const phone = document.getElementById('fundPlayerSelect').value;
+        const amount = document.getElementById('fundAmount').value;
+        if (!phone) return alert('Please select a player first!');
+        sendFunds(phone, amount);
+        document.getElementById('fundAmount').value = '';
+    }
+
+    function rowAddFunds(phone) {
+        const amount = document.getElementById(`add-${phone}`).value;
+        sendFunds(phone, amount);
+    }
+
+    async function addNewUser() {
+        const name = document.getElementById('newName').value.trim();
+        const phone = document.getElementById('newPhone').value.trim();
+        const password = document.getElementById('newPass').value.trim();
+        const balance = document.getElementById('newBal').value;
+
+        const res = await fetch('/api/admin/add-user', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, phone, password, balance })
+        });
+        const data = await res.json();
+        if (data.success) {
+            document.getElementById('newName').value = '';
+            document.getElementById('newPhone').value = '';
+            document.getElementById('newPass').value = '';
+            document.getElementById('newBal').value = '';
+            loadAdminData();
+            alert('Player created successfully!');
+        } else {
+            alert(data.error);
+        }
+    }
+
+    async function deleteUser(phone) {
+        if (!confirm(`Delete player ${phone}?`)) return;
+        await fetch('/api/admin/delete-user', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone })
+        });
+        loadAdminData();
+    }
+
+    async function handleDeposit(id, action) {
+        await fetch('/api/admin/deposit-action', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, action })
+        });
+        loadAdminData();
+    }
+
+    async function handleWithdrawal(id, action) {
+        await fetch('/api/admin/withdrawal-action', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, action })
+        });
+        loadAdminData();
+    }
+
+    async function toggleGame() {
+        await fetch('/api/admin/toggle-game', { method: 'POST' });
+        loadAdminData();
+    }
+
+    loadAdminData();
+</script>
+</body>
+</html>

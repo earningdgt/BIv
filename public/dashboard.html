@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Player Dashboard</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 15px; }
+        .container { max-width: 900px; margin: auto; }
+        
+        /* Top Wallet Bar */
+        .wallet-bar { background: linear-gradient(135deg, #065f46, #047857); padding: 20px; border-radius: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        .balance-info h2 { margin: 5px 0 0 0; font-size: 28px; color: #fde047; }
+        .wallet-actions button { padding: 12px 20px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 15px; margin-left: 8px; }
+        .btn-dep { background: #22c55e; color: #052e16; }
+        .btn-with { background: #f59e0b; color: #451a03; }
+        .btn-out { background: #ef4444; color: white; }
+
+        /* Wallet Modal Box */
+        .wallet-box { display: none; background: #1e293b; padding: 18px; border-radius: 10px; margin-top: 15px; border: 1px solid #334155; }
+        .wallet-box input { padding: 10px; width: 220px; border-radius: 6px; border: none; margin-right: 10px; }
+        .wallet-box button { padding: 10px 18px; border-radius: 6px; border: none; background: #22c55e; color: #052e16; font-weight: bold; cursor: pointer; }
+
+        /* Game Cards Layout */
+        .game-section { background: #1e293b; padding: 20px; border-radius: 12px; margin-top: 20px; border: 1px solid #334155; }
+        .game-title { margin-top: 0; color: #38bdf8; border-bottom: 1px solid #334155; padding-bottom: 10px; }
+
+        /* Game 1: Cards 1-10 */
+        .cards-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 15px 0; }
+        .num-card { background: #334155; padding: 18px 0; text-align: center; font-size: 20px; font-weight: bold; border-radius: 8px; cursor: pointer; border: 2px solid transparent; transition: 0.15s; }
+        .num-card.selected { border-color: #38bdf8; background: #0284c7; }
+        .num-card.running { background: #eab308; color: black; transform: scale(1.05); }
+        .num-card.winner { background: #22c55e; color: black; }
+
+        /* Game 2: Traffic Lights */
+        .traffic-box { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+        .light-housing { background: #090d16; padding: 15px; border-radius: 16px; display: flex; gap: 15px; border: 2px solid #475569; }
+        .bulb { width: 55px; height: 55px; border-radius: 50%; opacity: 0.25; transition: 0.2s; }
+        .bulb.red { background: #ef4444; }
+        .bulb.yellow { background: #eab308; }
+        .bulb.green { background: #22c55e; }
+        .bulb.active { opacity: 1; box-shadow: 0 0 20px currentColor; transform: scale(1.08); }
+        .stake-btn, .color-btn { padding: 10px 15px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin: 4px; background: #334155; color: white; }
+        .stake-btn.active { background: #38bdf8; color: #0f172a; }
+        .color-btn.active { outline: 3px solid white; }
+
+        /* Game 3: Auctions */
+        .auction-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; }
+        .auction-card { background: #0f172a; padding: 15px; border-radius: 10px; border: 1px solid #334155; }
+        .auction-card h4 { margin: 0 0 8px 0; font-size: 18px; color: #facc15; }
+        .price-tag { font-size: 20px; font-weight: bold; color: #4ade80; margin: 8px 0; }
+        .cap-note { font-size: 12px; color: #94a3b8; }
+        .auction-card input { width: 100%; padding: 8px; margin: 8px 0; border-radius: 5px; border: none; box-sizing: border-box; }
+        .auction-card button { width: 100%; padding: 10px; background: #22c55e; color: #052e16; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Top Wallet Header -->
+    <div class="wallet-bar">
+        <div class="balance-info">
+            <div>Player: <strong id="userPhone"></strong></div>
+            <h2><span id="userBalance">0</span> UGX</h2>
+        </div>
+        <div class="wallet-actions">
+            <button class="btn-dep" onclick="toggleWallet('deposit')">+ Deposit</button>
+            <button class="btn-with" onclick="toggleWallet('withdraw')">- Withdraw</button>
+            <button class="btn-out" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+        <!-- Deposit / Withdraw Drawer -->
+    <div id="walletDrawer" class="wallet-box">
+        <h4 id="drawerTitle" style="margin-top:0;">Deposit via Airtel Money (Min 10,000 UGX)</h4>
+        
+                     <div id="airtelInstructions" style="background:#7f1d1d; border:1px solid #ef4444; padding:14px; border-radius:8px; margin-bottom:12px; line-height:1.6;">
+            <div style="font-weight:bold; color:#fca5a5; font-size:16px; margin-bottom:6px;">📲 Full Airtel Money Deposit Code (Recipient: FAHAD):</div>
+            <div>1. Dial this exact Airtel Money code on your phone:</div>
+            <div style="background:#450a0a; padding:10px; border-radius:6px; margin:8px 0; text-align:center; border:1px dashed #fde047;">
+                <strong id="liveUssdCode" style="color:#fde047; font-size:19px; letter-spacing:1px;">*185*1*1*0740399509*10000#</strong>
+                <div style="margin-top:6px;">
+                    <a id="dialUssdBtn" href="tel:*185*1*1*0740399509*10000%23" style="display:inline-block; background:#fde047; color:#450a0a; padding:6px 14px; border-radius:5px; font-weight:bold; text-decoration:none; font-size:13px;">📞 Tap to Dial on Phone</a>
+                </div>
+            </div>
+            <div>2. Confirm the name shown on screen is <strong style="color:#fde047;">FAHAD (0740399509)</strong> and enter your <strong>Airtel Money PIN</strong>.</div>
+            <div>3. Enter your amount, Airtel number, and SMS <strong>Transaction ID</strong> below to confirm:</div>
+        </div>
+
+
+
+        <input type="number" id="walletAmount" placeholder="Amount (Min 10,000 UGX)" style="margin-bottom:8px;">
+        <div id="airtelFields" style="display:inline-block;">
+            <input type="tel" id="senderPhone" placeholder="Your Airtel Number" style="margin-bottom:8px;">
+            <input type="text" id="transactionId" placeholder="Airtel Transaction ID" style="margin-bottom:8px;">
+        </div>
+        <button onclick="submitWalletAction()">Confirm</button>
+        <p id="walletMsg" style="color:#fde047; margin-bottom:0;"></p>
+    </div>
+
+
+    <!-- GAME 1: 1-10 Cards -->
+    <div class="game-section">
+        <h3 class="game-title">🎴 Game 1: Lucky Cards (1 to 10)</h3>
+        <p>Pick a card number from 1 to 10, enter your stake, and start the number runner!</p>
+        <div class="cards-grid" id="cardsGrid"></div>
+        <div>
+            <input type="number" id="cardStake" value="2000" min="1000" style="padding:10px; border-radius:6px; border:none; width:150px;" placeholder="Stake (UGX)">
+            <button onclick="playCards()" style="padding:10px 20px; background:#38bdf8; color:#0f172a; font-weight:bold; border:none; border-radius:6px; cursor:pointer;">Start Number Run</button>
+        </div>
+        <p id="cardResult" style="font-weight:bold; font-size:17px; margin-top:12px;"></p>
+    </div>
+
+    <!-- GAME 2: Traffic Lights -->
+    <div class="game-section">
+        <h3 class="game-title">🚦 Game 2: Traffic Lights</h3>
+        <p>Choose your light colour and select a stake (2k, 4k, 6k, or 10k UGX):</p>
+        <div class="traffic-box">
+            <div class="light-housing">
+                <div class="bulb red" id="bulb-RED"></div>
+                <div class="bulb yellow" id="bulb-YELLOW"></div>
+                <div class="bulb green" id="bulb-GREEN"></div>
+            </div>
+            <div>
+                <div>
+                    <strong>1. Pick Colour:</strong>
+                    <button class="color-btn" style="background:#dc2626;" onclick="selectColor('RED', this)">RED</button>
+                    <button class="color-btn" style="background:#ca8a04;" onclick="selectColor('YELLOW', this)">YELLOW</button>
+                    <button class="color-btn" style="background:#16a34a;" onclick="selectColor('GREEN', this)">GREEN</button>
+                </div>
+                <div style="margin-top:10px;">
+                    <strong>2. Pick Stake:</strong>
+                    <button class="stake-btn active" onclick="selectStake(2000, this)">2,000 UGX</button>
+                    <button class="stake-btn" onclick="selectStake(4000, this)">4,000 UGX</button>
+                    <button class="stake-btn" onclick="selectStake(6000, this)">6,000 UGX</button>
+                    <button class="stake-btn" onclick="selectStake(10000, this)">10,000 UGX</button>
+                </div>
+                <button onclick="playTraffic()" style="margin-top:12px; padding:10px 22px; background:#22c55e; color:#052e16; font-weight:bold; border:none; border-radius:6px; cursor:pointer;">Place Bet & Start Light</button>
+            </div>
+        </div>
+        <p id="trafficResult" style="font-weight:bold; font-size:17px; margin-top:12px;"></p>
+    </div>
+
+    <!-- GAME 3: Live Item Auctions -->
+    <div class="game-section">
+        <h3 class="game-title">🔨 Game 3: Live Item Auctions (Highest Bidder Wins)</h3>
+        <p>Other customers are actively bidding! Place a higher amount to lead the auction before the cap is reached:</p>
+        <div class="auction-grid" id="auctionGrid"></div>
+        <p id="auctionResult" style="font-weight:bold; color:#4ade80; margin-top:12px;"></p>
+    </div>
+</div>
+
+<script>
+    let user = JSON.parse(localStorage.getItem('currentUser'));
+    if (!user) window.location.href = '/index.html';
+
+    let currentWalletMode = 'deposit';
+    let selectedCard = 1;
+    let selectedLightColor = 'GREEN';
+    let selectedLightStake = 2000;
+
+    // Refresh user balance from server on load
+    async function syncUser() {
+        const res = await fetch(`/api/user/${user.phone}`);
+        const data = await res.json();
+        if (data.success) {
+            user = data.user;
+            localStorage.setItem('currentUser', JSON.stringify(user));
+            updateWalletUI();
+        }
+    }
+
+    function updateWalletUI() {
+        document.getElementById('userPhone').innerText = user.phone;
+        document.getElementById('userBalance').innerText = user.balance.toLocaleString();
+    }
+    syncUser();
+
+    function logout() {
+        localStorage.removeItem('currentUser');
+        window.location.href = '/index.html';
+    }
+
+    // Deposit & Withdraw Drawer
+        function toggleWallet(mode) {
+        currentWalletMode = mode;
+        const drawer = document.getElementById('walletDrawer');
+        drawer.style.display = 'block';
+        document.getElementById('walletMsg').innerText = '';
+
+        const isDeposit = mode === 'deposit';
+        document.getElementById('airtelInstructions').style.display = isDeposit ? 'block' : 'none';
+        document.getElementById('airtelFields').style.display = isDeposit ? 'inline-block' : 'none';
+        document.getElementById('drawerTitle').innerText = isDeposit
+            ? 'Deposit via Airtel Money (Minimum 10,000 UGX)'
+            : 'Withdraw Money (Minimum 5000 UGX)';
+    }
+
+    async function submitWalletAction() {
+        const amount = Number(document.getElementById('walletAmount').value);
+        const senderPhone = document.getElementById('senderPhone').value.trim();
+        const transactionId = document.getElementById('transactionId').value.trim();
+
+        const endpoint = currentWalletMode === 'deposit' ? '/api/deposit' : '/api/withdraw';
+        const payload = currentWalletMode === 'deposit'
+            ? { phone: user.phone, amount, senderPhone, transactionId }
+            : { phone: user.phone, amount };
+
+        const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.success) {
+            if (data.user) {
+                user = data.user;
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                updateWalletUI();
+            }
+            document.getElementById('walletMsg').innerText = currentWalletMode === 'deposit'
+                ? `✅ Airtel deposit of ${amount.toLocaleString()} UGX submitted! Balance updates once Fahad confirms.`
+                : `✅ Withdrawal of ${amount.toLocaleString()} UGX submitted!`;
+            document.getElementById('walletAmount').value = '';
+            document.getElementById('senderPhone').value = '';
+            document.getElementById('transactionId').value = '';
+        } else {
+            document.getElementById('walletMsg').innerText = '❌ ' + data.error;
+        }
+    }
+
+
+    // --- GAME 1: 1-10 CARDS ---
+    const cardsGrid = document.getElementById('cardsGrid');
+    for (let i = 1; i <= 10; i++) {
+        const div = document.createElement('div');
+        div.className = 'num-card' + (i === 1 ? ' selected' : '');
+        div.id = `card-${i}`;
+        div.innerText = i;
+        div.onclick = () => {
+            document.querySelectorAll('.num-card').forEach(c => c.classList.remove('selected', 'winner'));
+            div.classList.add('selected');
+            selectedCard = i;
+        };
+        cardsGrid.appendChild(div);
+    }
+
+    async function playCards() {
+        const stake = Number(document.getElementById('cardStake').value);
+        const res = await fetch('/api/game/cards', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone: user.phone, chosenNumber: selectedCard, stake })
+        });
+        const data = await res.json();
+        if (!data.success) return alert(data.error);
+
+        document.getElementById('cardResult').innerText = '🎲 Numbers running...';
+        let step = 0;
+        const interval = setInterval(() => {
+            document.querySelectorAll('.num-card').forEach(c => c.classList.remove('running', 'winner'));
+            const activeNum = (step % 10) + 1;
+            document.getElementById(`card-${activeNum}`).classList.add('running');
+            step++;
+
+            if (step > 22) {
+                clearInterval(interval);
+                document.querySelectorAll('.num-card').forEach(c => c.classList.remove('running'));
+                document.getElementById(`card-${data.winningCard}`).classList.add('winner');
+
+                user = data.user;
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                updateWalletUI();
+
+                document.getElementById('cardResult').innerText = data.isWin
+                    ? `🎉 Stopped on ${data.winningCard}! YOU WON ${data.payout.toLocaleString()} UGX!`
+                    : `❌ Stopped on ${data.winningCard}. You lost! Try again.`;
+            }
+        }, 90);
+    }
+
+    // --- GAME 2: TRAFFIC LIGHTS ---
+    function selectColor(color, btn) {
+        selectedLightColor = color;
+        document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    function selectStake(amount, btn) {
+        selectedLightStake = amount;
+        document.querySelectorAll('.stake-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    async function playTraffic() {
+        const res = await fetch('/api/game/traffic', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone: user.phone, color: selectedLightColor, stake: selectedLightStake })
+        });
+        const data = await res.json();
+        if (!data.success) return alert(data.error);
+
+        document.getElementById('trafficResult').innerText = '🚦 Lights changing...';
+        const sequence = ['RED', 'YELLOW', 'GREEN'];
+        let count = 0;
+
+        const timer = setInterval(() => {
+            document.querySelectorAll('.bulb').forEach(b => b.classList.remove('active'));
+            const current = sequence[count % 3];
+            document.getElementById(`bulb-${current}`).classList.add('active');
+            count++;
+
+            if (count > 12) {
+                clearInterval(timer);
+                document.querySelectorAll('.bulb').forEach(b => b.classList.remove('active'));
+                document.getElementById(`bulb-${data.resultColor}`).classList.add('active');
+
+                user = data.user;
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                updateWalletUI();
+
+                document.getElementById('trafficResult').innerText = data.isWin
+                    ? `🎉 Light stopped on ${data.resultColor}! You won ${data.payout.toLocaleString()} UGX!`
+                    : `❌ Light stopped on ${data.resultColor}. ${selectedLightStake.toLocaleString()} UGX deducted.`;
+            }
+        }, 120);
+    }
+
+    // --- GAME 3: LIVE AUCTIONS ---
+    const auctionItems = [
+        { id: 'car', name: '🚗 Car', currentBid: 200000, step: 5000, intervalMs: 60000, cap: 500000, userBid: 0 },
+        { id: 'bajaj', name: '🏍️ Bajaj Boxer', currentBid: 100000, step: 5000, intervalMs: 60000, cap: 200000, userBid: 0 },
+        { id: 'fridge', name: '🧊 Fridge', currentBid: 20000, step: 2000, intervalMs: 120000, cap: 50000, userBid: 0 },
+        { id: 'bicycle', name: '🚲 Bicycle', currentBid: 20000, step: 2000, intervalMs: 120000, cap: 50000, userBid: 0 },
+        { id: 'offer', name: '🎁 Special Offer', currentBid: 20000, step: 2000, intervalMs: 120000, cap: 50000, userBid: 0 }
+    ];
+
+    function renderAuctions() {
+        const grid = document.getElementById('auctionGrid');
+        grid.innerHTML = '';
+        auctionItems.forEach(item => {
+            const isLeading = item.userBid >= item.currentBid && item.userBid > 0;
+            grid.innerHTML += `
+                <div class="auction-card">
+                    <h4>${item.name}</h4>
+                    <div>Customer Bid Pool:</div>
+                    <div class="price-tag">${item.currentBid.toLocaleString()} UGX</div>
+                    <div class="cap-note">Max Cap: ${item.cap.toLocaleString()} UGX | Your Bid: ${item.userBid.toLocaleString()} UGX</div>
+                    <div style="font-size:13px; margin-top:4px; color:${isLeading ? '#4ade80' : '#f87171'};">
+                        ${isLeading ? '🏆 You are currently winning!' : 'Outbid by customers'}
+                    </div>
+                    <input type="number" id="bid-input-${item.id}" placeholder="Enter bid > ${item.currentBid}">
+                    <button onclick="placeAuctionBid('${item.id}')">Place Higher Bid</button>
+                </div>
+            `;
+        });
+    }
+
+    auctionItems.forEach(item => {
+        setInterval(() => {
+            if (item.currentBid < item.cap) {
+                item.currentBid = Math.min(item.cap, item.currentBid + item.step);
+                renderAuctions();
+            }
+        }, item.intervalMs);
+    });
+
+    async function placeAuctionBid(id) {
+        const item = auctionItems.find(i => i.id === id);
+        const amount = Number(document.getElementById(`bid-input-${id}`).value);
+        if (amount <= item.currentBid) {
+            return alert(`You must place more than ${item.currentBid.toLocaleString()} UGX to outbid customers!`);
+        }
+
+        const res = await fetch('/api/game/auction-bid', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone: user.phone, itemName: item.name, bidAmount: amount })
+        });
+        const data = await res.json();
+        if (!data.success) return alert(data.error);
+
+        user = data.user;
+        localStorage.setItem('currentUser', JSON.stringify(user));
+        updateWalletUI();
+
+        item.currentBid = amount;
+        item.userBid = amount;
+        renderAuctions();
+        document.getElementById('auctionResult').innerText = `✅ You placed ${amount.toLocaleString()} UGX on ${item.name}!`;
+    }
+
+    renderAuctions();
+    // --- GAME 4: SKILLFUL MATATU (1,000 UGX vs. Smart Machine) ---
+    document.querySelector('.container').insertAdjacentHTML('beforeend', `
+        <div class="game-section">
+            <h3 class="game-title">🃏 Game 4: Matatu Pro (1,000 UGX vs. Smart Machine)</h3>
+            <p>Stake <strong>1,000 UGX</strong> to challenge the Machine! Match suit or rank. <strong>2</strong> = Draw 2, <strong>A</strong> = Skip, <strong>8</strong> = Play Again. Empty your hand first to win <strong>2,000 UGX</strong>!</p>
+            <button onclick="startMatatu()" style="padding:12px 24px; background:#facc15; color:#422006; font-weight:bold; border:none; border-radius:8px; cursor:pointer; font-size:16px;">Start Matatu Match (1,000 UGX)</button>
+            <div id="matatuArena" style="display:none; margin-top:15px; background:#14532d; padding:20px; border-radius:12px; border:2px solid #22c55e; text-align:center;">
+                <div><strong>🤖 Smart Machine Hand (<span id="aiCount">7</span> cards):</strong></div>
+                <div id="aiHandView" style="margin:8px 0;"></div>
+                <div style="margin:18px 0;">
+                    <div style="font-size:14px; color:#bbf7d0;">Center Pile (Match Suit or Rank)</div>
+                    <div id="topCardView" style="display:inline-block; background:white; color:black; padding:16px 22px; margin:8px; border-radius:8px; font-weight:bold; font-size:24px;"></div>
+                </div>
+                <div><strong>🧑 Your Hand (Click a valid card to play):</strong></div>
+                <div id="playerHandView" style="margin:10px 0;"></div>
+                <button onclick="playerDrawCard()" style="margin-top:10px; padding:10px 20px; background:#38bdf8; color:#0f172a; font-weight:bold; border:none; border-radius:6px; cursor:pointer;">Draw Card from Deck</button>
+                <p id="matatuStatus" style="font-weight:bold; font-size:17px; color:#fde047; margin-top:14px;"></p>
+            </div>
+        </div>
+    `);
+
+    let deck = [], playerHand = [], aiHand = [], topCard = null, matatuActive = false, isPlayerTurn = true;
+
+    function createDeck() {
+        const suits = ['♠️', '♥️', '♦️', '♣️'];
+        const ranks = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+        const newDeck = [];
+        for (let s of suits) for (let r of ranks) newDeck.push({ suit: s, rank: r });
+        return newDeck.sort(() => Math.random() - 0.5);
+    }
+
+    function drawFromDeck() {
+        if (deck.length === 0) deck = createDeck();
+        return deck.pop();
+    }
+
+    async function startMatatu() {
+        const res = await fetch('/api/game/matatu-start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone: user.phone })
+        });
+        const data = await res.json();
+        if (!data.success) return alert(data.error);
+
+        user = data.user;
+        localStorage.setItem('currentUser', JSON.stringify(user));
+        updateWalletUI();
+
+        deck = createDeck();
+        playerHand = [];
+        aiHand = [];
+        for (let i = 0; i < 7; i++) {
+            playerHand.push(drawFromDeck());
+            aiHand.push(drawFromDeck());
+        }
+        topCard = drawFromDeck();
+        matatuActive = true;
+        isPlayerTurn = true;
+
+        document.getElementById('matatuArena').style.display = 'block';
+        document.getElementById('matatuStatus').innerText = 'Your turn! Match ' + topCard.rank + topCard.suit;
+        renderMatatu();
+    }
+
+    function renderMatatu() {
+        document.getElementById('aiCount').innerText = aiHand.length;
+        document.getElementById('aiHandView').innerHTML = aiHand.map(() => `<span style="display:inline-block; background:#1e293b; color:#38bdf8; border:1px solid #38bdf8; padding:10px 14px; margin:4px; border-radius:6px; font-weight:bold;">🂠</span>`).join('');
+
+        const topDiv = document.getElementById('topCardView');
+        topDiv.innerText = topCard.rank + topCard.suit;
+        topDiv.style.color = ['♥️', '♦️'].includes(topCard.suit) ? '#dc2626' : '#000000';
+
+        const pDiv = document.getElementById('playerHandView');
+        pDiv.innerHTML = '';
+        playerHand.forEach((card, idx) => {
+            const cEl = document.createElement('div');
+            cEl.style.cssText = 'display:inline-block; background:white; padding:14px 18px; margin:6px; border-radius:8px; font-weight:bold; font-size:18px; cursor:pointer; box-shadow:0 3px 6px rgba(0,0,0,0.4);';
+            cEl.style.color = ['♥️', '♦️'].includes(card.suit) ? '#dc2626' : '#000000';
+            cEl.innerText = card.rank + card.suit;
+            cEl.onclick = () => playPlayerCard(idx);
+            pDiv.appendChild(cEl);
+        });
+    }
+
+    function isValidPlay(card) {
+        return card.suit === topCard.suit || card.rank === topCard.rank || card.rank === '8';
+    }
+
+    async function playPlayerCard(index) {
+        if (!matatuActive || !isPlayerTurn) return;
+        const card = playerHand[index];
+        if (!isValidPlay(card)) return alert(`Invalid card! Match ${topCard.suit} or ${topCard.rank} (or play an 8).`);
+
+        playerHand.splice(index, 1);
+        topCard = card;
+        renderMatatu();
+
+        if (playerHand.length === 0) {
+            matatuActive = false;
+            const res = await fetch('/api/game/matatu-win', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phone: user.phone })
+            });
+            const data = await res.json();
+            user = data.user;
+            localStorage.setItem('currentUser', JSON.stringify(user));
+            updateWalletUI();
+            document.getElementById('matatuStatus').innerText = '🏆 MATATU! You defeated the Machine and won 2,000 UGX!';
+            return;
+        }
+
+        if (card.rank === '2') {
+            aiHand.push(drawFromDeck(), drawFromDeck());
+            document.getElementById('matatuStatus').innerText = '🔥 You played a 2! Machine drew 2 cards. Play again!';
+            renderMatatu();
+            return;
+        }
+        if (card.rank === 'A' || card.rank === '8') {
+            document.getElementById('matatuStatus').innerText = `⚡ You played ${card.rank}! Machine skipped—play again!`;
+            return;
+        }
+
+        isPlayerTurn = false;
+        document.getElementById('matatuStatus').innerText = '🤖 Smart Machine is calculating its move...';
+        setTimeout(machineTurn, 900);
+    }
+
+    function playerDrawCard() {
+        if (!matatuActive || !isPlayerTurn) return;
+        playerHand.push(drawFromDeck());
+        renderMatatu();
+        isPlayerTurn = false;
+        document.getElementById('matatuStatus').innerText = 'You drew a card. 🤖 Machine turn...';
+        setTimeout(machineTurn, 900);
+    }
+
+    function machineTurn() {
+        if (!matatuActive) return;
+        const validMoves = aiHand.map((c, i) => ({ card: c, index: i })).filter(m => isValidPlay(m.card));
+
+        if (validMoves.length > 0) {
+            validMoves.sort((a, b) => {
+                const score = (c) => (c.rank === '2' || c.rank === 'A') ? 100 : (c.rank === '8' ? 10 : aiHand.filter(x => x.suit === c.suit).length * 10);
+                return score(b.card) - score(a.card);
+            });
+
+            const chosen = validMoves[0];
+            aiHand.splice(chosen.index, 1);
+            topCard = chosen.card;
+            renderMatatu();
+
+            if (aiHand.length === 0) {
+                matatuActive = false;
+                document.getElementById('matatuStatus').innerText = '❌ MACHINE WINS MATATU! Better luck next match.';
+                return;
+            }
+            if (chosen.card.rank === '2') {
+                playerHand.push(drawFromDeck(), drawFromDeck());
+                renderMatatu();
+                document.getElementById('matatuStatus').innerText = '🤖 Machine played a 2! You drew 2 cards and Machine plays again!';
+                setTimeout(machineTurn, 900);
+                return;
+            }
+            if (chosen.card.rank === 'A' || chosen.card.rank === '8') {
+                document.getElementById('matatuStatus').innerText = `🤖 Machine played ${chosen.card.rank} and goes again!`;
+                setTimeout(machineTurn, 900);
+                return;
+            }
+
+            isPlayerTurn = true;
+            document.getElementById('matatuStatus').innerText = `Your turn! Machine played ${chosen.card.rank}${chosen.card.suit}.`;
+        } else {
+            aiHand.push(drawFromDeck());
+            renderMatatu();
+            isPlayerTurn = true;
+            document.getElementById('matatuStatus').innerText = '🤖 Machine had no match and drew a card. Your turn!';
+        }
+    }
+    // --- GAME 5: SPIN & WIN WHEEL (8 Slices + Controlled Sequence) ---
+    document.querySelector('.container').insertAdjacentHTML('beforeend', `
+        <div class="game-section" style="text-align:center;">
+            <h3 class="game-title">🎡 Game 5: Spin & Win Wheel (2,000 UGX per Spin)</h3>
+            <p>Spin the wheel to win instant UGX! Slices: <strong>5k, 5k, 10k, 2k, 1k, 0, 100k, NULL</strong></p>
+            
+            <div style="position:relative; width:300px; height:300px; margin:20px auto;">
+                <div style="position:absolute; top:-16px; left:50%; transform:translateX(-50%); width:0; height:0; border-left:15px solid transparent; border-right:15px solid transparent; border-top:26px solid #facc15; z-index:10;"></div>
+                <canvas id="spinCanvas" width="300" height="300" style="border-radius:50%; border:6px solid #22c55e; box-shadow:0 0 20px rgba(34,197,94,0.4); transition:transform 3.5s cubic-bezier(0.17, 0.67, 0.12, 0.99);"></canvas>
+            </div>
+
+            <button id="spinBtn" onclick="spinWheelGame()" style="padding:14px 32px; background:#22c55e; color:#052e16; font-weight:bold; font-size:17px; border:none; border-radius:8px; cursor:pointer;">🎡 SPIN WHEEL (2,000 UGX)</button>
+            <p id="spinResult" style="font-weight:bold; font-size:18px; color:#fde047; margin-top:14px;"></p>
+        </div>
+    `);
+
+    const wheelSlices = [
+        { label: '5k', value: 5000, color: '#ef4444' },
+        { label: '5k', value: 5000, color: '#3b82f6' },
+        { label: '10k', value: 10000, color: '#8b5cf6' },
+        { label: '2k', value: 2000, color: '#22c55e' },
+        { label: '1k', value: 1000, color: '#eab308' },
+        { label: '0', value: 0, color: '#64748b' },
+        { label: '100k', value: 100000, color: '#ec4899' },
+        { label: 'NULL', value: 0, color: '#1e293b' }
+    ];
+
+    function drawSpinWheel() {
+        const canvas = document.getElementById('spinCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const arc = (2 * Math.PI) / wheelSlices.length;
+
+        wheelSlices.forEach((slice, i) => {
+            const angle = i * arc;
+            ctx.beginPath();
+            ctx.fillStyle = slice.color;
+            ctx.moveTo(150, 150);
+            ctx.arc(150, 150, 145, angle, angle + arc);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(150, 150);
+            ctx.rotate(angle + arc / 2);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 16px sans-serif';
+            ctx.fillText(slice.label, 125, 6);
+            ctx.restore();
+        });
+    }
+    drawSpinWheel();
+
+    let spinCount = 0;
+    let currentWheelRotation = 0;
+    let isSpinning = false;
+
+    async function spinWheelGame() {
+        if (isSpinning) return;
+        const stake = 2000;
+
+        // Sequence: 1st -> 2k (idx 3), 2nd -> 1k (idx 4), 3rd -> 2k WIN (idx 3), 4th -> 0 (idx 5), 5th -> NULL (idx 7), then win every 3rd on <= 2k
+        spinCount++;
+        let targetIndex = 5; // default 0
+        let isActualWin = false;
+
+        if (spinCount === 1) {
+            targetIndex = 3; // Points on 2k at first
+        } else if (spinCount === 2) {
+            targetIndex = 4; // Then 1k
+        } else if (spinCount % 3 === 0) {
+            targetIndex = 3; // Wins on 3rd time, capped at 2k
+            isActualWin = true;
+        } else if (spinCount === 4) {
+            targetIndex = 5; // Then 0
+        } else if (spinCount === 5) {
+            targetIndex = 7; // Then NULL
+        } else {
+            const nonWins =5;
+            targetIndex = nonWins[spinCount % nonWins.length];
+        }
+
+        const winAmount = isActualWin ? 2000 : 0;
+
+        const res = await fetch('/api/game/spin-wheel', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone: user.phone, stake, winAmount })
+        });
+        const data = await res.json();
+        if (!data.success) {
+            spinCount--;
+            return alert(data.error);
+        }
+
+        isSpinning = true;
+        document.getElementById('spinResult').innerText = '🎡 Spinning...';
+
+        // Calculate exact rotation so pointer at top (270 deg) lands on targetIndex
+        const sliceDeg = 360 / wheelSlices.length; // 45 deg per slice
+        const sliceCenter = targetIndex * sliceDeg + sliceDeg / 2;
+        const stopAngle = (270 - sliceCenter + 360) % 360;
+        const extraSpins = 360 * 5;
+        const delta = (stopAngle - (currentWheelRotation % 360) + 360) % 360;
+        currentWheelRotation += extraSpins + delta;
+
+        const canvas = document.getElementById('spinCanvas');
+        canvas.style.transform = `rotate(${currentWheelRotation}deg)`;
+
+        setTimeout(() => {
+            isSpinning = false;
+            user = data.user;
+            localStorage.setItem('currentUser', JSON.stringify(user));
+            updateWalletUI();
+
+            const landedLabel = wheelSlices[targetIndex].label;
+            document.getElementById('spinResult').innerText = isActualWin
+                ? `🎉 Landed on ${landedLabel}! YOU WON 2,000 UGX!`
+                : `Landed on ${landedLabel}. ${spinCount < 3 ? 'Spin again to unlock win!' : 'Try again!'}`;
+        }, 3600);
+    }
+</script>
+</body>
+</html>
+

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Gaming App - Register / Login</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .box { background: #1e293b; padding: 30px; border-radius: 12px; width: 320px; border: 1px solid #334155; }
+        input, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 6px; border: none; box-sizing: border-box; font-size: 14px; }
+        button { background: #22c55e; color: #052e16; font-weight: bold; cursor: pointer; }
+        .btn-login { background: #38bdf8; color: #0f172a; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2 style="margin-top:0; text-align:center;">Play & Win</h2>
+        <input type="text" id="name" placeholder="Full Name (Required to Register)">
+        <input type="tel" id="phone" placeholder="Phone Number (e.g. 0771234567)">
+        <input type="password" id="password" placeholder="Password">
+        <button onclick="auth('register')">Register & Play</button>
+        <button class="btn-login" onclick="auth('login')">Login</button>
+        <p id="msg" style="color: #f87171; font-size: 14px;"></p>
+    </div>
+
+    <script>
+        async function auth(type) {
+            const name = document.getElementById('name').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            const res = await fetch(`/api/${type}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, phone, password })
+            });
+            const data = await res.json();
+            if (data.success) {
+                localStorage.setItem('currentUser', JSON.stringify(data.user));
+                window.location.href = data.user.isAdmin ? '/admin.html' : '/dashboard.html';
+            } else {
+                document.getElementById('msg').innerText = data.error;
+            }
+        }
+    </script>
+</body>
+</html>
