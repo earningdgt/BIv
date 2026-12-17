@@ -1,0 +1,27 @@
+{
+  "users": [
+    {
+      "name": "Super Admin",
+      "phone": "0700000000",
+      "password": "admin",
+      "balance": 50000,
+      "stars": 50,
+      "cardPlays": 0,
+      "isAdmin": true
+    },
+    {
+      "name": "aaaa",
+      "phone": "0750434713",
+      "password": "123456",
+      "balance": 7000,
+      "stars": 0,
+      "cardPlays": 3,
+      "isAdmin": false
+    }
+  ],
+  "withdrawals": [],
+  "deposits": [],
+  "gameSettings": {
+    "gameActive": true
+  }
+}
