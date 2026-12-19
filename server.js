@@ -175,6 +175,15 @@ app.post('/api/game/auction-bid', (req, res) => {
     user.balance -= bet;
     res.json({ success: true, user });
 });
+// Private Admin Security Check
+const ADMIN_SECRET = 'FAHAD_PRIVATE_2026';
+
+app.use('/api/admin', (req, res, next) => {
+    if (req.headers['x-admin-secret'] !== ADMIN_SECRET) {
+        return res.status(403).json({ error: 'Access Denied: Private Admin Only' });
+    }
+    next();
+});
 
 app.get('/api/admin/data', (req, res) => {
     res.json({ users, withdrawals, deposits, gameSettings });
