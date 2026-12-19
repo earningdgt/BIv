@@ -2,11 +2,40 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Gaming App - Register / Login</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BIV - Register / Login</title>
     <style>
-        body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .box { background: #1e293b; padding: 30px; border-radius: 12px; width: 320px; border: 1px solid #334155; }
-        input, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 6px; border: none; box-sizing: border-box; font-size: 14px; }
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            overflow-x: hidden;
+            font-family: 'Segoe UI', sans-serif;
+            background: #0f172a;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .box {
+            background: #1e293b;
+            padding: 25px 20px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 360px;
+            border: 1px solid #334155;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+        }
+        input, button {
+            width: 100%;
+            padding: 13px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border: none;
+            font-size: 16px;
+        }
         button { background: #22c55e; color: #052e16; font-weight: bold; cursor: pointer; }
         .btn-login { background: #38bdf8; color: #0f172a; }
     </style>
@@ -19,7 +48,7 @@
         <input type="password" id="password" placeholder="Password">
         <button onclick="auth('register')">Register & Play</button>
         <button class="btn-login" onclick="auth('login')">Login</button>
-        <p id="msg" style="color: #f87171; font-size: 14px;"></p>
+        <p id="msg" style="color: #f87171; font-size: 14px; text-align:center; margin-bottom:0;"></p>
     </div>
 
     <script>
@@ -44,3 +73,4 @@
     </script>
 </body>
 </html>
+
