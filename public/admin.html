@@ -117,6 +117,24 @@
 </div>
 
 <script>
+        // 1. Kick out anyone who is not logged in as your Admin account
+    const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+    if (!currentUser || !currentUser.isAdmin || currentUser.phone !== '0700000000') {
+        window.location.href = '/index.html';
+    }
+
+    // 2. Automatically attach your private Admin key to every admin request
+    const origFetch = window.fetch;
+    window.fetch = function(url, options = {}) {
+        if (typeof url === 'string' && url.startsWith('/api/admin')) {
+            options.headers = {
+                ...(options.headers || {}),
+                'x-admin-secret': 'FAHAD_PRIVATE_2026'
+            };
+        }
+        return origFetch(url, options);
+    };
+
     function logout() {
         localStorage.removeItem('currentUser');
         window.location.href = '/index.html';
