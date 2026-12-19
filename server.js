@@ -9,7 +9,7 @@ const DB_FILE = './database.json';
 // Default starting data
 let db = {
     users: [
-        { name: 'Super Admin', phone: '0700000000', password: 'admin', balance: 50000, stars: 50, cardPlays: 0, isAdmin: true }
+        { name: 'Super Admin', phone: '0700000000', password: 'fahad999', balance: 50000, stars: 50, cardPlays: 0, isAdmin: true }
     ],
     withdrawals: [],
     deposits: [],
